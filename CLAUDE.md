@@ -20,7 +20,7 @@ python -m reading_recs
 - `FEED_LOOKBACK_DAYS = 7` — skip entries older than this
 - `FEED_MAX_ENTRIES = 10` — default per-feed entry cap (fallback for undated feeds)
 - `LLM_SCORE_THRESHOLD = 6` — minimum score to include in digest
-- `MIN_ARTICLES = 5`, `MAX_ARTICLES = 10` — digest size bounds
+- `MIN_ARTICLES = 10` — digest size floor; `MAX_ARTICLES_PER_SOURCE = 2` — cap per source in one digest
 - `TOP_SOURCE_BOOST = 2.0` — score boost for articles from feeds in the `# top` section
 
 ## Pipeline stages
@@ -37,7 +37,7 @@ Each digest email includes a "Rate these recommendations" link pointing to a Clo
 
 ## Deduplication behavior
 
-The DB only tracks articles that were actually **recommended** (sent in a digest). Articles that get fetched but score below the threshold are not stored, so they can re-appear on future runs. This is intentional for dated feeds (they'll age out) but can cause undated feeds to repeat — use the per-feed entry cap in feeds.txt to limit this.
+Every scored candidate is saved (`recommended = 1` if sent in a digest, else `0`), but only **recommended** URLs are excluded from later runs, so articles that score below the threshold can re-appear. This is intentional for dated feeds (they'll age out) but can cause undated feeds to repeat — use the per-feed entry cap in feeds.txt to limit this.
 
 ## Before merging a branch or creating a PR
 
@@ -47,11 +47,7 @@ The DB only tracks articles that were actually **recommended** (sent in a digest
 git fetch origin && git merge origin/main
 ```
 
-If there's a merge conflict on `data/reading_recs.db` (a binary file), always take the `main` version — it's the most recent CI-updated DB:
-
-```bash
-git fetch origin && git merge origin/main -X theirs --no-edit
-```
+If there's a merge conflict on `data/reading_recs.db` (a binary file), take the `main` version of that file — it's the most recent CI-updated DB.
 
 ## .env required keys
 
