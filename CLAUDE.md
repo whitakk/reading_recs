@@ -1,6 +1,6 @@
 # reading_recs
 
-Personal RSS digest pipeline. Fetches feeds → enriches with HN/Reddit popularity → scores with LLM → emails a daily digest with feedback links.
+Personal RSS digest pipeline. Fetches feeds → enriches with HN/Reddit popularity → scores with LLM → emails a digest with feedback links.
 
 ## Running
 
@@ -12,14 +12,14 @@ python -m reading_recs
 
 - `feeds.txt` — RSS feed list. Format: `Name | URL` or `Name | URL | N` where N caps entries per feed (useful for undated feeds like Paul Graham).
 - `examples/favorites.md` — Articles used as few-shot examples in the LLM scoring prompt (high-quality reference articles).
-- `data/reading_recs.db` — SQLite DB tracking recommended articles (for deduplication), feed popularity stats, feedback, and preference summary.
+- `data/reading_recs.db` — SQLite DB holding every scored article (flagged when recommended, for deduplication), feed popularity stats, feedback, and preference summary.
 - `worker/` — Cloudflare Worker that serves the feedback page and stores votes in KV.
 
 ## Key config (`reading_recs/config.py`)
 
 - `FEED_LOOKBACK_DAYS = 7` — skip entries older than this
 - `FEED_MAX_ENTRIES = 10` — default per-feed entry cap (fallback for undated feeds)
-- `LLM_SCORE_THRESHOLD = 6` — minimum score to include in digest
+- `LLM_SCORE_THRESHOLD = 6` — adjusted score an article needs for the digest; articles below it are used only to reach `MIN_ARTICLES`
 - `MIN_ARTICLES = 10` — digest size floor; `MAX_ARTICLES_PER_SOURCE = 2` — cap per source in one digest
 - `TOP_SOURCE_BOOST = 2.0` — score boost for articles from feeds in the `# top` section
 
@@ -28,7 +28,7 @@ python -m reading_recs
 1. **feedback sync** — pull thumbs-up/down votes from Cloudflare KV into SQLite; regenerate preference summary if new feedback exists
 2. **fetch** — parse feeds.txt, fetch RSS, deduplicate by URL, fill short entries with full-text scrape
 3. **popularity** — query HN Algolia + Reddit for engagement signals; Reddit rate-limits aggressively so the code bails after the first 429
-4. **score** — LLM scores each candidate 1-10 with a reason (preference summary injected into prompt); articles >= threshold are included
+4. **score** — LLM scores each candidate 1-10 with a summary (preference summary injected into prompt); articles at or above the threshold are included, topped up to `MIN_ARTICLES` from the next best
 5. **email** — send HTML digest via Gmail SMTP with feedback link
 
 ## Feedback system
@@ -41,7 +41,7 @@ Every scored candidate is saved (`recommended = 1` if sent in a digest, else `0`
 
 ## Before merging a branch or creating a PR
 
-`data/reading_recs.db` is updated daily by GitHub Actions. Always fetch and merge the latest `main` before merging or opening a PR to avoid overwriting the DB with a stale version:
+`data/reading_recs.db` is updated by GitHub Actions after every scheduled digest run. Always fetch and merge the latest `main` before merging or opening a PR to avoid overwriting the DB with a stale version:
 
 ```bash
 git fetch origin && git merge origin/main

@@ -110,8 +110,8 @@ Articles below the recommendation threshold are saved with `recommended = 0` for
 
 ## Scoring Notes
 
-- The LLM prompt expects strict JSON: `{"score": <1-10>, "reason": "<2 sentences>"}`.
-- Reader-facing reasons should not mention the score or compare article quality.
+- The LLM prompt expects strict JSON: `{"score": <1-10>, "summary": "<2 sentences>"}`.
+- Reader-facing summaries should not mention the score or compare article quality.
 - `LLM_SCORE_THRESHOLD`, digest size bounds, feed caps, and source penalties live in `reading_recs/config.py`.
 - The embedding filter mentioned in older docs is not active in the current code path; candidates are passed directly to LLM scoring.
 
